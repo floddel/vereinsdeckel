@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { Loading, PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { getDb } from "@/db/client";
@@ -45,26 +45,33 @@ async function Abende() {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {evenings.map((e) => (
-              <tr key={e.id} className="relative hover:bg-muted/50">
-                <td className="py-2.5 pr-3">
-                  <Link href={`/verwaltung/abende/${e.businessDate}`} className="font-medium after:absolute after:inset-0">
-                    {formatBusinessDayNumeric(e.businessDate)}
-                  </Link>
-                  {e.title && <span className="text-muted-foreground"> · {e.title}</span>}
-                </td>
-                <td className="py-2.5 pr-3 text-right font-semibold tabular-nums">{formatCents(e.revenueCents)}</td>
-                <td className="py-2.5 pr-3 text-right tabular-nums">{formatCents(e.paidCents)}</td>
-                <td className="py-2.5 pr-3 text-right tabular-nums">{formatCents(e.tipCents)}</td>
-                <td className={cn("py-2.5 pr-3 text-right tabular-nums", e.profitCents < 0 && "text-destructive")}>
-                  {formatCents(e.profitCents)}
-                  {e.profitIncomplete && <span title="Für manche Artikel fehlt der Einkaufspreis">*</span>}
-                </td>
-                <td>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </td>
-              </tr>
-            ))}
+            {evenings.map((e) => {
+              const href = `/verwaltung/abende/${e.businessDate}`;
+              return (
+                <tr key={e.id} className="hover:bg-muted/50">
+                  <LinkCell href={href} main>
+                    <span className="font-medium">{formatBusinessDayNumeric(e.businessDate)}</span>
+                    {e.title && <span className="text-muted-foreground"> · {e.title}</span>}
+                  </LinkCell>
+                  <LinkCell href={href} className="text-right font-semibold tabular-nums">
+                    {formatCents(e.revenueCents)}
+                  </LinkCell>
+                  <LinkCell href={href} className="text-right tabular-nums">
+                    {formatCents(e.paidCents)}
+                  </LinkCell>
+                  <LinkCell href={href} className="text-right tabular-nums">
+                    {formatCents(e.tipCents)}
+                  </LinkCell>
+                  <LinkCell href={href} className={cn("text-right tabular-nums", e.profitCents < 0 && "text-destructive")}>
+                    {formatCents(e.profitCents)}
+                    {e.profitIncomplete && <span title="Für manche Artikel fehlt der Einkaufspreis">*</span>}
+                  </LinkCell>
+                  <LinkCell href={href} className="pr-0">
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </LinkCell>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {evenings.some((e) => e.profitIncomplete) && (
@@ -72,5 +79,26 @@ async function Abende() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Zelle, die als Ganzes zum Abend führt. Jede Zelle hat ihren eigenen Link: Ein unsichtbarer Überzug über die
+ * ganze Zeile bräuchte `position: relative` auf `<tr>`, das Safari nicht immer beachtet – dann führt jeder Tipp
+ * zum untersten Abend. Nur der Link in der ersten Zelle ist für Tastatur und Vorlesefunktion da.
+ */
+function LinkCell({ href, main, className, children }: { href: string; main?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <td className="p-0">
+      <Link
+        href={href}
+        tabIndex={main ? undefined : -1}
+        aria-hidden={main ? undefined : true}
+        prefetch={main ? undefined : false}
+        className={cn("block py-2.5 pr-3", className)}
+      >
+        {children}
+      </Link>
+    </td>
   );
 }

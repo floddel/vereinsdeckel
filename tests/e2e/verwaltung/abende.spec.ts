@@ -23,7 +23,9 @@ test("Abendabschluss: Umsatz, Zahlungen, Trinkgeld, Storno, Rohgewinn – Abend 
 
   await openVerwaltung(page, "/verwaltung/abende");
   const first = page.getByTestId("abende").getByRole("row").nth(1);
-  await first.getByRole("link").click();
+  // Die ganze Zeile führt zum Abend; für Tastatur und Vorlesefunktion gibt es aber nur einen Link.
+  await expect(first.getByRole("link")).toHaveCount(1);
+  await first.getByRole("cell").nth(1).click();
   await expect(page.getByRole("heading", { name: /^Abendabschluss / })).toBeVisible();
   await expect(page.getByTestId("abend-umsatz")).toContainText("€");
   await expect(page.getByTestId("abend-trinkgeld")).toContainText("€");
